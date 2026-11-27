@@ -1,5 +1,6 @@
 #include "testing.h"
 
+#include "../common/json.h"
 #include "../tools/server/server-chat.h"
 #include "../tools/server/server-common.h"
 #include "../tools/server/server-decision.h"
@@ -936,6 +937,24 @@ static void test_pcm_f32_to_s16(testing & t) {
     t.assert_true ("empty",          pcm_f32_to_s16(nullptr, 0).empty());
 }
 
+static void test_json_parse_error_no_echo(testing & t) {
+    const std::string marker = "MARKER private prompt";
+    const std::string bad = "{\"messages\":[{\"role\":\"user\",\"content\":\"" + marker + "\x01\"}]}";
+
+    bool thrown = false;
+    std::string message;
+    try {
+        common_json::parse(bad);
+    } catch (const common_json_error & e) {
+        thrown = true;
+        message = e.what();
+    }
+
+    t.assert_true("parse error throws", thrown);
+    t.assert_true("message has byte position", message.find("parse error at byte") != std::string::npos);
+    t.assert_true("message does not echo input", message.find(marker) == std::string::npos);
+}
+
 int main(int argc, char ** argv) {
     testing t;
 
@@ -952,6 +971,7 @@ int main(int argc, char ** argv) {
     t.test("utf8",          test_utf8);
     t.test("sse",           test_sse);
     t.test("json_helpers",  test_json_helpers);
+    t.test("json_parse_error_no_echo", test_json_parse_error_no_echo);
     t.test("lora_helpers",  test_lora_helpers);
     t.test("server_prompt_reuse", test_server_prompt_reuse);
     t.test("server_pipe",   test_server_pipe);

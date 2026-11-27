@@ -8,6 +8,7 @@
 #include <iterator>
 #include <new>
 #include <set>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -204,6 +205,9 @@ common_json common_json::parse(const std::string & text) {
         common_json out;
         as_json(&out) = ordered_json::parse(text);
         return out;
+    } catch (const ordered_json::parse_error & e) {
+        // nlohmann echoes the offending input in the message; keep the position only
+        throw common_json_error("parse error at byte " + std::to_string(e.byte));
     } catch (const std::exception & e) {
         throw common_json_error(e.what());
     }
